@@ -288,7 +288,7 @@ One window, meant for a second monitor, with a compact always-on-top variant for
 
 ### 6.3 Upcoming cards
 
-Each card shows: countdown to cue (or LIVE), kind, where (lane and nearest landmark), who (hero portraits by team), score, the top reasons, and a **camera suggestion** — the hero expected to be most central (highest damage dealt plus taken in the first seconds), with the spectator key for that player if the mapping can be established (open question 5).
+Each card shows: countdown to cue (or LIVE), kind, where (lane and nearest landmark), who (hero portraits by team), score, the top reasons, and a **camera suggestion** — the hero who makes the play and lives: scored by share of the fight's hero damage dealt, plus kills and assists, minus a penalty for dying that is larger the earlier the death (`FocusWeights` in `crates/core`). The first version used damage dealt plus taken, which picked a hero who dies in roughly 34 of the sample's 53 moments with kills; the current rule picks one in none of them, with the spectator key for that player if the mapping can be established (open question 5).
 
 Spoiler level is a setting: *full* (default; outcomes shown), *hint* (kind and place only), for observers who prefer to react naturally.
 

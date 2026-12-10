@@ -48,6 +48,7 @@ struct KillInfo {
     tick: i32,
     victim: PlayerIx,
     killer: Option<PlayerIx>,
+    assisters: Vec<PlayerIx>,
     bounty: i32,
     first_blood: bool,
 }
@@ -275,6 +276,7 @@ impl<'a> Builder<'a> {
                 EventKind::Kill {
                     victim,
                     killer,
+                    assisters,
                     bounty,
                     first_blood,
                     ..
@@ -284,6 +286,7 @@ impl<'a> Builder<'a> {
                         tick,
                         victim: *victim,
                         killer: *killer,
+                        assisters: assisters.clone(),
                         bounty: *bounty,
                         first_blood: *first_blood,
                     });
@@ -662,14 +665,7 @@ impl<'a> Builder<'a> {
             .unwrap_or(cluster.peak_bucket.0)
             .clamp(cluster.start, cluster.last);
 
-        // Whoever is in the thick of it early on is the best first camera target.
-        let focus = participants
-            .iter()
-            .max_by_key(|&&p| {
-                cluster.dealt.get(&p).copied().unwrap_or(0)
-                    + cluster.taken.get(&p).copied().unwrap_or(0)
-            })
-            .copied();
+        let focus = self.pick_focus(cluster, &participants);
 
         let multiplier = self.context_multiplier(cluster.start, &participants);
         let (score, reasons) = finish_score(parts, multiplier);
@@ -689,6 +685,36 @@ impl<'a> Builder<'a> {
             kills,
             focus,
         }
+    }
+
+    /// The hero to put the camera on: whoever does the damage and gets the kills,
+    /// preferring heroes who survive. Dying early costs the most, because the rest of
+    /// the fight would be watched from a death screen.
+    fn pick_focus(&self, cluster: &Cluster, participants: &BTreeSet<PlayerIx>) -> Option<PlayerIx> {
+        let weights = &self.config.focus;
+        let total_damage = cluster.damage.max(1) as f32;
+        let span = (cluster.last - cluster.start).max(1) as f32;
+        participants
+            .iter()
+            .map(|&player| {
+                let dealt = cluster.dealt.get(&player).copied().unwrap_or(0) as f32;
+                let kills = cluster.kills.iter().filter(|k| k.killer == Some(player));
+                let assists = cluster
+                    .kills
+                    .iter()
+                    .filter(|k| k.assisters.contains(&player));
+                let mut value = weights.damage_share * dealt / total_damage
+                    + weights.kill * kills.count() as f32
+                    + weights.assist * assists.count() as f32;
+                if let Some(death) = cluster.kills.iter().find(|k| k.victim == player) {
+                    let fight_left = (cluster.last - death.tick).max(0) as f32 / span;
+                    value -= weights.death + weights.early_death * fight_left;
+                }
+                (value, player)
+            })
+            // On a tie, the lower player index, so the choice is stable.
+            .max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))
+            .map(|(_, player)| player)
     }
 
     /// Dropped below 10% health during the window and was alive at the end of it.
@@ -945,6 +971,47 @@ mod tests {
         let moments = build_moments(&timeline(far, vec![]), &ScoringConfig::default());
         assert_eq!(moments.len(), 2);
         assert!(moments.iter().all(|m| m.kind == MomentKind::Pick));
+    }
+
+    #[test]
+    fn the_hero_to_watch_is_the_one_who_kills_and_lives_not_the_one_who_dies() {
+        // Haze (2) trades the most damage of anyone, then dies early. Abrams (0) kills her.
+        let events = vec![
+            damage(1000, 2, 0, 500, 5000.0),
+            damage(1010, 0, 2, 300, 5000.0),
+            damage(1020, 1, 2, 300, 5000.0),
+            kill(1100, 0, 2, 5000.0),
+            damage(1200, 3, 1, 200, 5000.0),
+            damage(1300, 1, 3, 100, 5000.0),
+        ];
+        let moments = build_moments(&timeline(events, vec![]), &ScoringConfig::default());
+        assert_eq!(moments.len(), 1);
+        assert_eq!(moments[0].focus, Some(0));
+    }
+
+    #[test]
+    fn a_hero_who_wins_the_fight_and_dies_at_the_very_end_is_still_worth_watching() {
+        let events = vec![
+            damage(1000, 0, 2, 600, 5000.0),
+            kill(1100, 0, 2, 5000.0),
+            damage(1200, 0, 3, 600, 5000.0),
+            kill(1300, 0, 3, 5000.0),
+            // A parting shot from a third enemy is not modelled here: Abrams simply dies last.
+            Event {
+                tick: 1400,
+                kind: EventKind::Kill {
+                    victim: 0,
+                    killer: None,
+                    assisters: vec![],
+                    x: 5000.0,
+                    y: 4000.0,
+                    bounty: 0,
+                    first_blood: false,
+                },
+            },
+        ];
+        let moments = build_moments(&timeline(events, vec![]), &ScoringConfig::default());
+        assert_eq!(moments[0].focus, Some(0));
     }
 
     #[test]

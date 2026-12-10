@@ -21,6 +21,7 @@ pub struct ScoringConfig {
     /// A kill streak this long counts as a shutdown when it ends.
     pub shutdown_streak: u32,
     pub weights: Weights,
+    pub focus: FocusWeights,
 }
 
 impl Default for ScoringConfig {
@@ -33,6 +34,7 @@ impl Default for ScoringConfig {
             min_push_fraction: 0.25,
             shutdown_streak: 5,
             weights: Weights::default(),
+            focus: FocusWeights::default(),
         }
     }
 }
@@ -97,6 +99,35 @@ impl Default for Weights {
             rejuv_multiplier: 1.2,
             early_game_multiplier: 0.8,
             late_game_multiplier: 1.2,
+        }
+    }
+}
+
+/// How the hero to watch is chosen within a fight. The highest total wins.
+///
+/// The aim is the hero who makes the play and lives: a camera on someone who dies
+/// spends the rest of the fight on a death screen.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FocusWeights {
+    /// For dealing all of the fight's hero damage; scaled by the hero's share.
+    pub damage_share: f32,
+    pub kill: f32,
+    pub assist: f32,
+    /// Subtracted if the hero dies in the fight at all.
+    pub death: f32,
+    /// Subtracted on top, scaled by how much of the fight was left when they died.
+    pub early_death: f32,
+}
+
+impl Default for FocusWeights {
+    fn default() -> Self {
+        Self {
+            damage_share: 2.0,
+            kill: 1.0,
+            assist: 0.25,
+            death: 2.0,
+            early_death: 2.0,
         }
     }
 }

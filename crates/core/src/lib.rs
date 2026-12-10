@@ -10,4 +10,4 @@ pub mod sync;
 pub use clock::{AnchorSource, PlaybackClock, SyncState};
 pub use moments::{Moment, MomentKind, build_moments, place_name};
 pub use schedule::{Card, CardState, Schedule, Scheduler};
-pub use scoring::{ScoringConfig, Weights};
+pub use scoring::{FocusWeights, ScoringConfig, Weights};
