@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deadlock Observer Tool</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="open" class="primary">Open replay…</button>
+      <div id="match" class="muted">No replay loaded</div>
+      <div class="spacer"></div>
+      <div id="sync" class="pill lost" title="How the tool knows where the replay is">not synced</div>
+      <div id="clock" title="Match clock at the tool's position">–:––</div>
+      <button id="pause" title="Mirror the replay's pause / resume (Ctrl+Alt+Space)">Play</button>
+      <select id="speed" title="Mirror the replay's playback speed (Ctrl+Alt+- / =)">
+        <option value="0.25">¼×</option>
+        <option value="0.5">½×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+        <option value="8">8×</option>
+        <option value="16">16×</option>
+      </select>
+      <button id="ontop" title="Keep this window above the game (Ctrl+Alt+T)">On top</button>
+      <button id="compact" title="Cards only (Ctrl+Alt+O)">Compact</button>
+      <button id="help" title="Hotkeys and setup">Keys</button>
+    </header>
+
+    <main>
+      <section id="left">
+        <div id="syncbar">
+          <label for="syncclock">Replay is at</label>
+          <input id="syncclock" value="0:00" size="6" spellcheck="false" title="Match clock shown in the replay, m:ss" />
+          <button id="syncnow" class="primary" title="Press at the instant the replay shows this clock (Ctrl+Alt+S)">Sync</button>
+          <span class="group" title="Nudge the tool's clock">
+            <button data-nudge="-1">−1s</button>
+            <button data-nudge="-0.25">−¼</button>
+            <button data-nudge="0.25">+¼</button>
+            <button data-nudge="1">+1s</button>
+          </span>
+          <span class="group" title="How far ahead cards appear, in real seconds">
+            <button data-horizon="-5">−</button>
+            <span id="horizon">15 s ahead</span>
+            <button data-horizon="5">+</button>
+          </span>
+        </div>
+        <h2>Upcoming</h2>
+        <div id="cards"></div>
+        <div id="next" class="muted"></div>
+        <h2 class="fullonly">All moments</h2>
+        <div id="moments" class="fullonly"></div>
+      </section>
+      <section id="right">
+        <canvas id="minimap"></canvas>
+        <div id="legend">
+          <span><i style="background: #f0b23c"></i>Hidden King</span>
+          <span><i style="background: #6aa3ff"></i>Archmother</span>
+          <button id="flip" title="Rotate the map 180°">Flip</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <canvas id="timeline"></canvas>
+      <div id="tooltip" hidden></div>
+    </footer>
+
+    <div id="empty">
+      <div>
+        <h1>Deadlock Observer Tool</h1>
+        <p>Open a replay (<code>.dem</code>) or drop one on this window.</p>
+        <p class="muted">It is parsed once (a few seconds) and cached. Replays are usually in <code>Deadlock\game\citadel\replays</code>.</p>
+        <p id="status" class="muted"></p>
+      </div>
+    </div>
+    <div id="toast" hidden></div>
+
+    <dialog id="helpdialog">
+      <h2>Staying in sync</h2>
+      <p>
+        The tool cannot read the game's replay position, so it keeps its own clock. Type the match clock you
+        see in the replay, then press <b>Sync</b> (or <kbd>Ctrl+Alt+S</kbd>) at that instant. Mirror every pause,
+        speed change and jump with the keys below; nudge if it drifts.
+      </p>
+      <p>
+        Jumping to a moment moves the tool's clock and copies a <code>demo_gototick</code> command to paste into
+        the game console.
+      </p>
+      <h2>Hotkeys</h2>
+      <table id="hotkeys"></table>
+      <h2>Console log sync <span class="muted">(experimental, untested)</span></h2>
+      <p>
+        With <code>-condebug</code> in Deadlock's launch options the tool can read pause and seek ticks from
+        <code>game\citadel\console.log</code>.
+      </p>
+      <p>
+        <button id="consolelog">Follow console.log…</button>
+        <span id="consolepath" class="muted"></span>
+      </p>
+      <form method="dialog"><button class="primary">Close</button></form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

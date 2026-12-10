@@ -1,0 +1,13 @@
+[package]
+name = "dlobs-timeline"
+description = "Timeline file format shared by the Deadlock Observer Tool extractor, core and app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

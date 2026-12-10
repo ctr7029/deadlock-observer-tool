@@ -1,0 +1,19 @@
+[package]
+name = "dlobs-extract"
+description = "Extracts a Deadlock replay (.dem) into a Deadlock Observer Tool timeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "dlobs-extract"
+path = "src/main.rs"
+
+[dependencies]
+dlobs-timeline = { path = "../timeline" }
+anyhow.workspace = true
+serde_json.workspace = true
+boon = { package = "boon-deadlock", version = "0.19.0" }
+boon-proto = "0.4"
+prost = "0.14"

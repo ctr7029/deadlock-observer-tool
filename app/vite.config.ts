@@ -1,0 +1,12 @@
+import { defineConfig } from "vite";
+
+// Tauri expects a fixed port and does not need Vite to watch the Rust side.
+export default defineConfig({
+  clearScreen: false,
+  server: {
+    port: 1420,
+    strictPort: true,
+    watch: { ignored: ["**/src-tauri/**"] },
+  },
+  build: { target: "es2022", outDir: "dist" },
+});

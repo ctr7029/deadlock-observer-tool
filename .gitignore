@@ -1,0 +1,17 @@
+# Replays and derived data (large, contain personal data)
+*.dem
+*.timeline.json
+*.timeline.json.zst
+/data/
+
+# Build output
+/target/
+node_modules/
+dist/
+/app/src-tauri/gen/
+
+# Local environments
+.venv/
+__pycache__/
+.claude/
+*.log
